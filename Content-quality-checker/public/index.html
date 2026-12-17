@@ -174,7 +174,7 @@ function render(res,sources,note){
     if(!iss.length&&x.score!=null)card.appendChild(el("div","ok","No issues found."));
     iss.forEach(s=>{const d=el("div","issue");d.appendChild(el("div","p",s.problem));if(s.excerpt)d.appendChild(el("q",null,"“"+s.excerpt+"”"));const f=el("div","fix");f.appendChild(el("b",null,"Fix"));f.appendChild(el("span",null,s.fix||""));d.appendChild(f);card.appendChild(d)});
     out.appendChild(card)});
-  out.appendChild(el("p","note","Scores are an AI-assisted estimate. Uniqueness samples a few passages against web search and is not a full plagiarism scan; verify with a dedicated tool before publishing important pieces."));
+  out.appendChild(el("p","note","Scores are an AI-assisted estimate"));
 }
 
 function loading(msg){out.textContent="";const c=el("div","card");c.appendChild(el("h2",null,msg));c.appendChild(el("p","note","This usually takes 10 to 30 seconds."));[100,92,78,60].forEach(w=>{const s=el("div","sk");s.style.width=w+"%";c.appendChild(s)});out.appendChild(c)}
