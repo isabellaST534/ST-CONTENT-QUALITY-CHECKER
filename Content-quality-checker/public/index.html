@@ -138,7 +138,7 @@ go.onclick=async()=>{
     if(u.status==="fulfilled"&&typeof u.value.score==="number"){res.categories.uniqueness={score:u.value.score,summary:u.value.summary,issues:u.value.issues||[]};src=u.value.sources||[]}
     else res.categories.uniqueness={score:null,summary:(u.value&&u.value.summary)||"Online comparison could not be run ("+((u.reason&&u.reason.message)||"search unavailable")+").",issues:[]};
     st.textContent="";render(res,src);
-  }catch(e){st.textContent=e.message;if(words(t)>=100)render(local(t))}
+  }catch(e){st.textContent="";if(words(t)>=100)render(local(t));const b=el("div","card");b.style.borderColor="var(--bad)";b.appendChild(el("b",null,"The AI analysis could not be completed (basic checks shown instead)"));b.appendChild(el("div",null,e.message));out.prepend(b)}
   go.disabled=false;
 };
 </script>
