@@ -7,7 +7,9 @@ function prompt(keys,text,keyword){
  return `You are a strict senior content editor and SEO auditor. Score the CONTENT from 0 to 100 on EVERY key below. Be honest, do not inflate scores.\n${keys.map(k=>`- ${k}: ${K[k]}`).join("\n")}\nReturn ONLY valid JSON in exactly this shape, using exactly these key names and including ALL of them: ${tpl}\nRules: score is an integer; summary is one sentence; max 3 issues per key; each issue has a short problem, a short exact quote from the content (or empty), and a specific actionable fix; use an empty issues list if there are no problems; verdict is one sentence.\n${keyword?"Target keyword: "+keyword+"\n":""}\nCONTENT:\n${text}`}
 async function ask(p,ms){
  const{AI_API_KEY,AI_BASE_URL,AI_MODEL,AI_JSON_MODE}=process.env;
- const go=async j=>{const b={model:AI_MODEL,temperature:0.2,max_tokens:1800,messages:[{role:"user",content:p}]};if(j)b.response_format={type:"json_object"};
+ const go=async j=>{const b={model:AI_MODEL,temperature:0.2,max_tokens:3000,messages:[{role:"user",content:p}]};if(j)b.response_format={type:"json_object"};
+  if(/gpt-oss/i.test(AI_MODEL))b.reasoning_effort="low"; // keeps reasoning models fast and leaves room for the answer
+  
   return fetch(AI_BASE_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",signal:timeout(ms),headers:{"Content-Type":"application/json",Authorization:"Bearer "+AI_API_KEY},body:JSON.stringify(b)})};
  let useJson=AI_JSON_MODE!=="false",r=await go(useJson);
  if(r.status===400&&useJson)r=await go(false); // provider/model without JSON mode
