@@ -1,6 +1,6 @@
 const{json,body,timeout}=require("../lib/util");
 const K={value:"solves the reader's need, matches search intent, goes beyond the obvious",originality:"fresh angle, own insight and voice, not generic or AI-sounding",readiness:"structure, headings, intro, conclusion, flow, formatting, ready to publish",grammar:"spelling, grammar, punctuation, awkward phrasing",eeat:"experience, expertise, authority, first-hand evidence, author credentials, citations",trust:"accuracy, sources, balanced claims, no exaggeration, transparency",info:"specific facts, data, examples, depth versus filler"};
-const ALIAS=[["info",/valuable|information|info/],["eeat",/eeat|eat|experience|expertise|authorit/],["originality",/origin/],["readiness",/ready/],["grammar",/grammar|spelling/],["trust",/trust/],["value",/value/]];
+const ALIAS=[["info",/valuable|information|info/],["eeat",/eeat|eat|experience|expertise|authorit/],["originality",/origin/],["readiness",/read/],["grammar",/grammar|spelling/],["trust",/trust/],["value",/value/]];
 const keyOf=n=>{const s=String(n||"").toLowerCase().replace(/[^a-z]/g,"");const a=ALIAS.find(([,re])=>re.test(s));return a&&a[0]};
 function prompt(keys,text,keyword){
  const tpl=`{"categories":{${keys.map(k=>`"${k}":{"score":0,"summary":"","issues":[{"problem":"","excerpt":"","fix":""}]}`).join(",")}},"verdict":""}`;
