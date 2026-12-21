@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Quality Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EEF1F6;--surface:#fff;--ink:#15213B;--mute:#59657F;--line:#DCE2ED;--soft:#F5F7FB;--rail:#14213D;--blue:#4F7CFF;--good:#14804F;--mid:#B26F08;--bad:#C93A35;--goodbg:#E5F5EC;--midbg:#FBF0DB;--badbg:#FBE7E6;--shadow:0 1px 2px rgba(20,33,61,.06),0 8px 24px rgba(20,33,61,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0B1222;--surface:#121B30;--ink:#E7ECF7;--mute:#9AA6C0;--line:#24304D;--soft:#0F1729;--rail:#0E1730;--good:#45C98C;--mid:#E7A93C;--bad:#F07873;--goodbg:#10301F;--midbg:#33260C;--badbg:#391615;--shadow:none;color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.brand b{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.layout{display:grid;grid-template-columns:380px 1fr;min-height:100vh}
+.rail{background:var(--rail);color:#E9EEFA;padding:28px 26px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:34px}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--blue);display:grid;place-items:center;color:#fff}
+.mark svg{width:20px;height:20px}
+.brand b{font-size:16px;font-weight:700}
+.rail h1{font-size:26px;line-height:1.15;margin:0 0 10px;font-weight:700}
+.lede{margin:0 0 22px;color:#AAB6D3}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.08);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{background:none;border:0;color:#C3CDE6;padding:8px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer}
+.seg button.on{background:#fff;color:var(--rail)}
+.rail textarea,.rail input{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:11px 12px;font:inherit}
+.rail textarea{min-height:230px;resize:vertical}
+.rail ::placeholder{color:#8795B8}
+.rail label{display:block;margin:16px 0 6px;font-weight:500;color:#D5DDF0}
+.opt{color:#8795B8;font-weight:400}
+.hint{color:#8795B8;font-size:13px;margin:8px 0 0}
+.cta{margin-top:20px;width:100%;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.cta:hover{filter:brightness(1.08)}.cta:disabled{opacity:.6;cursor:wait}
+.meta{color:#8795B8;font-size:13px;margin-top:10px}
+#status{color:#F6C26B;font-size:14px;margin-top:8px;min-height:20px}
+main{padding:34px clamp(18px,4vw,48px) 70px;max-width:980px;width:100%}
+.empty{border:1.5px dashed var(--line);border-radius:18px;padding:44px 28px;text-align:center;color:var(--mute);background:var(--surface)}
+.empty h2{color:var(--ink);margin:0 0 8px;font-size:22px}
+.empty ul{list-style:none;padding:0;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.empty li{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.hero{display:grid;grid-template-columns:190px 1fr;gap:26px;align-items:center;padding:26px}
+.gauge{position:relative;width:180px;height:180px}
+.gauge svg{width:100%;height:100%}
+.gauge .arc{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.gauge .num{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-family:"Bricolage Grotesque",sans-serif;font-size:54px;font-weight:700;line-height:1}
+.gauge .num small{display:block;font:500 13px "Instrument Sans",sans-serif;color:var(--mute);margin-top:4px}
+.hero h2{margin:0;font-size:24px}
+.pill{display:inline-block;font-weight:600;font-size:13px;border-radius:99px;padding:2px 11px}
+.good .pill,.pill.good{background:var(--goodbg);color:var(--good)}.mid .pill,.pill.mid{background:var(--midbg);color:var(--mid)}.bad .pill,.pill.bad{background:var(--badbg);color:var(--bad)}
+.verdict{margin:8px 0 14px;color:var(--mute)}
+.ov{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.ov a{display:grid;grid-template-columns:1fr 70px 30px;gap:8px;align-items:center;color:var(--ink);text-decoration:none;font-size:13px;padding:3px 0}
+.ov a:hover b{text-decoration:underline}
+.ov b{font-weight:500}.ov span.n{text-align:right;font-weight:600}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.good{--c:var(--good)}.mid{--c:var(--mid)}.bad{--c:var(--bad)}.na{--c:var(--mute)}
+.n{color:var(--c)}
+.tools{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 12px}
+.tools h2{margin:0;font-size:19px}
+.ghost{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:7px 14px;font:inherit;font-weight:500;cursor:pointer}
+.ch{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.ico{flex:none;width:40px;height:40px;border-radius:11px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;color:var(--c)}
+.ico svg{width:21px;height:21px}
+.ch div.t{flex:1}.ch h3{margin:0;font-size:17px}.ch p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.score{font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:700;color:var(--c);white-space:nowrap}
+.score small{font:500 13px "Instrument Sans";color:var(--mute)}
+.sum{margin:12px 0 0}
+.issue{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
+.issue .p{padding:12px 14px;font-weight:600;display:flex;gap:9px}
+.issue .p:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);margin-top:8px}
+.issue q{display:block;margin:0 14px 12px 31px;padding-left:12px;border-left:3px solid var(--line);color:var(--mute);font-size:13.5px;quotes:none;overflow-wrap:anywhere}
+.fix{padding:11px 14px;background:var(--goodbg);color:var(--ink);border-top:1px solid var(--line);display:flex;gap:9px}
+.fix b{color:var(--good);flex:none}
+.ok{margin-top:12px;color:var(--good);font-weight:500}
+.src{margin-top:12px;font-size:13.5px;color:var(--mute)}.src a{color:var(--blue);overflow-wrap:anywhere}
+.err{border-color:var(--bad);background:var(--badbg)}.err b{color:var(--bad)}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sk{height:14px;border-radius:8px;background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:sh 1.3s infinite;margin:12px 0}
+@keyframes sh{to{background-position:-200% 0}}
+.dw{padding:12px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.do{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.do:disabled{opacity:.6;cursor:wait}
+.res{margin-top:12px;border-left:3px solid var(--blue);padding:2px 0 2px 12px}
+.rl{font-weight:600;font-size:13px;color:var(--blue);margin-bottom:4px}
+.rt{white-space:pre-wrap;overflow-wrap:anywhere}
+.sm{padding:4px 12px;font-size:13px;margin-top:8px}
+@media (max-width:960px){.layout{grid-template-columns:1fr}.rail{position:static;height:auto}.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ov{grid-template-columns:1fr;text-align:left;width:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="rail">
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><b>Content Quality Checker</b></div>
+  <h1>Review a piece before it goes live</h1>
+  <p class="lede">Get a score for value, originality, grammar, trust and more, with a fix for every issue.</p>
+  <div class="seg" role="tablist"><button id="tabText" class="on" role="tab">Paste text</button><button id="tabUrl" role="tab">Page URL</button></div>
+  <div id="boxText"><textarea id="txt" aria-label="Content" placeholder="Paste your article or page copy here (at least 100 words)"></textarea><p class="hint">Links are kept when you paste from Google Docs or Word.</p></div>
+  <div id="boxUrl" hidden><input id="url" type="url" aria-label="Page URL" placeholder="https://example.com/your-page"><p class="hint">We read the public page and check its main text. Pages behind a login can't be read.</p></div>
+  <label for="kw">Focus keyword <span class="opt">(optional)</span></label>
+  <input id="kw" placeholder="e.g. dissertation help">
+  <button id="go" class="cta">Check content</button>
+  <div class="meta" id="wc">0 words</div>
+  <div id="status" role="status"></div>
+</aside>
+<main>
+  <div id="out" aria-live="polite">
+    <div class="empty"><h2>Your report will appear here</h2><div>Paste text or a page URL, then choose Check content.</div>
+    <ul><li>Value</li><li>Originality</li><li>Readiness</li><li>Grammar</li><li>Uniqueness</li><li>E-E-A-T</li><li>Trust</li><li>Valuable information</li></ul></div>
+  </div>
+</main>
+</div>
+<script>
+const CATS=[
+["value","Value","Solves the reader's problem and matches search intent.",14,"star"],
+["originality","Originality","Fresh angle and own insight, not generic or templated.",14,"bulb"],
+["readiness","Readiness","Structure, headings, intro, conclusion and flow.",12,"check"],
+["grammar","Grammar","Spelling, grammar, punctuation and awkward phrasing.",12,"pen"],
+["uniqueness","Uniqueness","How much new information and angle you add compared with related pages online.",16,"copy"],
+["eeat","E-E-A-T signals","Experience, expertise, authority and citations.",12,"shield"],
+["trust","Trust","Accurate claims, sources and a balanced tone.",10,"lock"],
+["info","Valuable information","Specific facts, data, examples and depth over filler.",10,"bars"]];
+const ICON={star:"M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z",bulb:"M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z",check:"M5 13l4 4L19 7",pen:"M4 20h4l10-10-4-4L4 16v4zM13.5 6.5l4 4",copy:"M9 9h10v10H9zM5 15V5h10",shield:"M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2 2 4-4",lock:"M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",bars:"M5 20V10M12 20V4M19 20v-7"};
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+const txt=$("txt"),out=$("out"),st=$("status"),go=$("go");
+let mode="text",ctx={text:"",kw:""};
+function setMode(m){mode=m;$("tabText").className=m==="text"?"on":"";$("tabUrl").className=m==="url"?"on":"";$("boxText").hidden=m!=="text";$("boxUrl").hidden=m!=="url";$("wc").hidden=m!=="text"}
+$("tabText").onclick=()=>setMode("text");$("tabUrl").onclick=()=>setMode("url");
+txt.addEventListener("paste",e=>{
+  const h=e.clipboardData&&e.clipboardData.getData("text/html");
+  if(!h||!/<a\s/i.test(h))return;
+  e.preventDefault();
+  const doc=new DOMParser().parseFromString(h,"text/html");
+  doc.querySelectorAll("style,script,head,title,meta").forEach(n=>n.remove());
+  doc.querySelectorAll("a[href]").forEach(a=>{
+    let u=a.getAttribute("href")||"";
+    try{const x=new URL(u,"https://x.invalid");if(/(^|\.)google\.com$/.test(x.hostname)&&x.pathname==="/url"&&x.searchParams.get("q"))u=x.searchParams.get("q")}catch{}
+    const t=a.textContent.trim();
+    if(!/^https?:\/\//i.test(u)||!t)return;
+    a.replaceWith(doc.createTextNode("["+t+"]("+u+")"))});
+  doc.querySelectorAll("br").forEach(n=>n.replaceWith("\n"));
+  doc.querySelectorAll("p,div,h1,h2,h3,h4,h5,h6,li,tr,blockquote").forEach(n=>n.append("\n"));
+  const text=doc.body.textContent.replace(/\u00a0/g," ").replace(/\n{3,}/g,"\n\n").trim();
+  txt.setRangeText(text,txt.selectionStart,txt.selectionEnd,"end");
+  txt.dispatchEvent(new Event("input"));
+});
+txt.addEventListener("input",()=>$("wc").textContent=words(txt.value)+" words");
+const band=s=>s>=85?["Excellent","good"]:s>=70?["Good","good"]:s>=50?["Needs work","mid"]:["Weak","bad"];
+const icon=k=>{const i=el("span","ico");i.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+ICON[k]+'"/></svg>';return i};
+const cls=s=>s==null?"na":band(s)[1];
+
+function local(t){
+  const sents=t.split(/(?<=[.!?])\s+/).filter(Boolean),w=words(t),iss=[];
+  const rep=t.match(/\b(\w+)\s+\1\b/gi)||[];
+  if(rep.length)iss.push({problem:"Repeated words",excerpt:rep.slice(0,3).join(" | "),fix:"Remove the duplicated word."});
+  if(/ {2,}/.test(t))iss.push({problem:"Double spaces",excerpt:"",fix:"Use a single space between words."});
+  const long=sents.filter(s=>words(s)>35);
+  if(long.length)iss.push({problem:long.length+" very long sentence(s)",excerpt:long[0].slice(0,140),fix:"Split into shorter sentences."});
+  return {categories:{grammar:{score:Math.max(0,100-rep.length*8-long.length*5),summary:"Basic offline check only.",issues:iss},
+   readiness:{score:w<300?45:75,summary:w+" words.",issues:w<300?[{problem:"Content is short",excerpt:"",fix:"Expand with depth, examples and sections."}]:[]}}};
+}
+
+function gauge(score,c){
+  const R=56,C=2*Math.PI*R,g=el("div","gauge "+c);
+  g.innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="12"/><circle class="arc" cx="70" cy="70" r="'+R+'" fill="none" stroke="var(--c)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" transform="rotate(-90 70 70)"/></svg><div class="num"><div>'+score+'<small>out of 100</small></div></div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{g.querySelector(".arc").style.strokeDashoffset=C*(1-score/100)}));
+  return g}
+
+function render(res,sources,note){
+  out.textContent="";
+  const cats=CATS.map(([k,n,d,w,ic])=>({k,n,d,w,ic,...((res.categories||{})[k]||{score:null,summary:"Not assessed.",issues:[]})}));
+  const scored=cats.filter(c=>typeof c.score==="number"),tw=scored.reduce((a,c)=>a+c.w,0)||1;
+  const overall=Math.round(scored.reduce((a,c)=>a+c.score*c.w,0)/tw),[label,c]=band(overall);
+  if(note){const b=el("div","card err");b.appendChild(el("b",null,"The AI analysis could not be completed. Basic checks are shown instead."));b.appendChild(el("div","note",note));out.appendChild(b)}
+  const hero=el("div","card hero "+c);hero.appendChild(gauge(overall,c));
+  const side=el("div");const h=el("h2",null,"Overall score  ");h.appendChild(el("span","pill",label));side.appendChild(h);
+  side.appendChild(el("p","verdict",res.verdict||(overall>=70?"Strong content. Polish the flagged points before publishing.":overall>=50?"A decent base. Fix the flagged issues before publishing.":"Needs significant work before publishing.")));
+  const ov=el("div","ov");
+  cats.forEach(x=>{const a=el("a");a.href="#cat-"+x.k;a.appendChild(el("b",null,x.n));const bar=el("div","bar "+cls(x.score)),i=el("i");i.style.width=(x.score||0)+"%";bar.appendChild(i);a.appendChild(bar);const n=el("span","n "+cls(x.score),x.score==null?"–":x.score);a.appendChild(n);ov.appendChild(a)});
+  side.appendChild(ov);hero.appendChild(side);out.appendChild(hero);
+  const tools=el("div","tools");tools.appendChild(el("h2",null,"Detailed checks"));
+  const cp=el("button","ghost","Copy report");cp.onclick=async()=>{const lines=["Content quality report: "+overall+"/100 ("+label+")",""];cats.forEach(x=>{lines.push(x.n+": "+(x.score==null?"n/a":x.score+"/100"));(x.issues||[]).forEach(i=>{lines.push("  - "+i.problem+(i.excerpt?' ("'+i.excerpt+'")':"")+" | Fix: "+i.fix)})});try{await navigator.clipboard.writeText(lines.join("\n"));cp.textContent="Copied"}catch{cp.textContent="Copy failed"}setTimeout(()=>cp.textContent="Copy report",1800)};
+  tools.appendChild(cp);out.appendChild(tools);
+  cats.forEach(x=>{
+    const k=cls(x.score),card=el("section","card "+k);card.id="cat-"+x.k;
+    const ch=el("div","ch");ch.appendChild(icon(x.ic));
+    const t=el("div","t");t.appendChild(el("h3",null,x.k==="uniqueness"?"Uniqueness vs online content":x.n));t.appendChild(el("p",null,x.d));ch.appendChild(t);
+    const sc=el("div","score",x.score==null?"n/a":x.score);if(x.score!=null)sc.appendChild(el("small"," /100"));ch.appendChild(sc);card.appendChild(ch);
+    const bar=el("div","bar"),i=el("i");i.style.width=(x.score||0)+"%";bar.appendChild(i);card.appendChild(bar);
+    if(x.summary)card.appendChild(el("p","sum",x.summary));
+    if(x.k==="uniqueness"&&sources&&sources.length){const p=el("div","src","Related pages covering similar ground: ");sources.slice(0,5).forEach(s=>{if(/^https?:\/\//.test(s.url)){const a=el("a",null,s.title||s.url);a.href=s.url;a.target="_blank";a.rel="noopener";p.appendChild(a);p.appendChild(document.createTextNode("  "))}});card.appendChild(p)}
+    const iss=x.issues||[];
+    if(!iss.length&&x.score!=null)card.appendChild(el("div","ok","No issues found."));
+    iss.forEach(s=>{const d=el("div","issue");d.appendChild(el("div","p",s.problem));if(s.excerpt)d.appendChild(el("q",null,"“"+s.excerpt+"”"));const f=el("div","fix");f.appendChild(el("b",null,"Fix"));f.appendChild(el("span",null,s.fix||""));d.appendChild(f);d.appendChild(fixer(s,x.n));card.appendChild(d)});
+    out.appendChild(card)});
+  out.appendChild(el("p","note","Scores are an AI-assisted estimate. Uniqueness compares your content's information and angle with related pages found through web search. It is not a copy-paste or plagiarism scan."));
+}
+
+function fixer(s,cat){
+  const w=el("div","dw"),b=el("button","do","Do it for me"),res=el("div","res");res.hidden=true;
+  b.onclick=async()=>{b.disabled=true;b.textContent="Writing…";res.hidden=true;
+    try{const r=await api("fix",{problem:s.problem,excerpt:s.excerpt||"",fix:s.fix||"",category:cat,text:ctx.text,keyword:ctx.kw});
+      res.textContent="";res.appendChild(el("div","rl",s.excerpt?"Suggested rewrite":"Suggested text"));res.appendChild(el("div","rt",r.revised));
+      if(r.explanation)res.appendChild(el("div","note",r.explanation));
+      const cb=el("button","ghost sm","Copy");cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.revised);cb.textContent="Copied"}catch{cb.textContent="Copy failed"}setTimeout(()=>cb.textContent="Copy",1600)};res.appendChild(cb)
+    }catch(e){res.textContent="";res.appendChild(el("div","note",e.message))}
+    res.hidden=false;b.disabled=false;b.textContent="Try another version"};
+  w.appendChild(b);w.appendChild(res);return w}
+function loading(msg){out.textContent="";const c=el("div","card");c.appendChild(el("h2",null,msg));c.appendChild(el("p","note","This usually takes 10 to 30 seconds."));[100,92,78,60].forEach(w=>{const s=el("div","sk");s.style.width=w+"%";c.appendChild(s)});out.appendChild(c)}
+
+const api=async(n,b)=>{const r=await fetch("/.netlify/functions/"+n,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("Request failed ("+r.status+")"));return d};
+go.onclick=async()=>{
+  let t=txt.value.trim();const pageUrl=$("url").value.trim(),kw=$("kw").value.trim(),useUrl=mode==="url";
+  if(useUrl&&!/^https?:\/\/\S+$/i.test(pageUrl)){st.textContent="Enter a full page address starting with http:// or https://";return}
+  if(!useUrl&&words(t)<100){st.textContent="Paste at least 100 words to check.";return}
+  go.disabled=true;st.textContent="";
+  try{
+    if(useUrl){loading("Reading the page…");const x=await api("extract",{url:pageUrl});t=x.text;txt.value=t;$("wc").textContent=words(t)+" words";if(words(t)<100)throw new Error("Could not read enough text from that page. Switch to Paste text and add it manually.")}
+    loading("Reviewing your content…");ctx={text:t,kw};
+    const [a,u]=await Promise.allSettled([api("analyze",{text:t,keyword:kw}),api("uniqueness",{text:t,keyword:kw,selfUrl:useUrl?pageUrl:""})]);
+    if(a.status!=="fulfilled")throw a.reason;
+    const res=a.value;res.categories=res.categories||{};let src=[];
+    if(u.status==="fulfilled"&&typeof u.value.score==="number"){res.categories.uniqueness={score:u.value.score,summary:u.value.summary,issues:u.value.issues||[]};src=u.value.sources||[]}
+    else res.categories.uniqueness={score:null,summary:(u.value&&u.value.summary)||"Online comparison could not be run ("+((u.reason&&u.reason.message)||"search unavailable")+").",issues:[]};
+    render(res,src);
+  }catch(e){
+    if(words(t)>=100)render(local(t),[],e.message);
+    else{out.textContent="";const b=el("div","card err");b.appendChild(el("b",null,"Something went wrong"));b.appendChild(el("div","note",e.message));out.appendChild(b)}}
+  go.disabled=false;
+  if(window.innerWidth<=960)out.scrollIntoView({behavior:"smooth"});
+};
+</script>
+</body>
+</html>
