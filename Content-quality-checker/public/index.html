@@ -81,6 +81,13 @@ main{padding:34px clamp(18px,4vw,48px) 70px;max-width:980px;width:100%}
 .note{color:var(--mute);font-size:13px;margin-top:8px}
 .sk{height:14px;border-radius:8px;background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200% 100%;animation:sh 1.3s infinite;margin:12px 0}
 @keyframes sh{to{background-position:-200% 0}}
+.dw{padding:12px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.do{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.do:disabled{opacity:.6;cursor:wait}
+.res{margin-top:12px;border-left:3px solid var(--blue);padding:2px 0 2px 12px}
+.rl{font-weight:600;font-size:13px;color:var(--blue);margin-bottom:4px}
+.rt{white-space:pre-wrap;overflow-wrap:anywhere}
+.sm{padding:4px 12px;font-size:13px;margin-top:8px}
 @media (max-width:960px){.layout{grid-template-columns:1fr}.rail{position:static;height:auto}.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.ov{grid-template-columns:1fr;text-align:left;width:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
 </style>
@@ -122,7 +129,7 @@ const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const words=s=>(s.trim().match(/\S+/g)||[]).length;
 const txt=$("txt"),out=$("out"),st=$("status"),go=$("go");
-let mode="text";
+let mode="text",ctx={text:"",kw:""};
 function setMode(m){mode=m;$("tabText").className=m==="text"?"on":"";$("tabUrl").className=m==="url"?"on":"";$("boxText").hidden=m!=="text";$("boxUrl").hidden=m!=="url";$("wc").hidden=m!=="text"}
 $("tabText").onclick=()=>setMode("text");$("tabUrl").onclick=()=>setMode("url");
 txt.addEventListener("input",()=>$("wc").textContent=words(txt.value)+" words");
@@ -172,11 +179,21 @@ function render(res,sources,note){
     if(x.k==="uniqueness"&&sources&&sources.length){const p=el("div","src","Related pages covering similar ground: ");sources.slice(0,5).forEach(s=>{if(/^https?:\/\//.test(s.url)){const a=el("a",null,s.title||s.url);a.href=s.url;a.target="_blank";a.rel="noopener";p.appendChild(a);p.appendChild(document.createTextNode("  "))}});card.appendChild(p)}
     const iss=x.issues||[];
     if(!iss.length&&x.score!=null)card.appendChild(el("div","ok","No issues found."));
-    iss.forEach(s=>{const d=el("div","issue");d.appendChild(el("div","p",s.problem));if(s.excerpt)d.appendChild(el("q",null,"“"+s.excerpt+"”"));const f=el("div","fix");f.appendChild(el("b",null,"Fix"));f.appendChild(el("span",null,s.fix||""));d.appendChild(f);card.appendChild(d)});
+    iss.forEach(s=>{const d=el("div","issue");d.appendChild(el("div","p",s.problem));if(s.excerpt)d.appendChild(el("q",null,"“"+s.excerpt+"”"));const f=el("div","fix");f.appendChild(el("b",null,"Fix"));f.appendChild(el("span",null,s.fix||""));d.appendChild(f);d.appendChild(fixer(s,x.n));card.appendChild(d)});
     out.appendChild(card)});
   out.appendChild(el("p","note","Scores are an AI-assisted estimate. Uniqueness compares your content's information and angle with related pages found through web search. It is not a copy-paste or plagiarism scan."));
 }
 
+function fixer(s,cat){
+  const w=el("div","dw"),b=el("button","do","Do it for me"),res=el("div","res");res.hidden=true;
+  b.onclick=async()=>{b.disabled=true;b.textContent="Writing…";res.hidden=true;
+    try{const r=await api("fix",{problem:s.problem,excerpt:s.excerpt||"",fix:s.fix||"",category:cat,text:ctx.text,keyword:ctx.kw});
+      res.textContent="";res.appendChild(el("div","rl",s.excerpt?"Suggested rewrite":"Suggested text"));res.appendChild(el("div","rt",r.revised));
+      if(r.explanation)res.appendChild(el("div","note",r.explanation));
+      const cb=el("button","ghost sm","Copy");cb.onclick=async()=>{try{await navigator.clipboard.writeText(r.revised);cb.textContent="Copied"}catch{cb.textContent="Copy failed"}setTimeout(()=>cb.textContent="Copy",1600)};res.appendChild(cb)
+    }catch(e){res.textContent="";res.appendChild(el("div","note",e.message))}
+    res.hidden=false;b.disabled=false;b.textContent="Try another version"};
+  w.appendChild(b);w.appendChild(res);return w}
 function loading(msg){out.textContent="";const c=el("div","card");c.appendChild(el("h2",null,msg));c.appendChild(el("p","note","This usually takes 10 to 30 seconds."));[100,92,78,60].forEach(w=>{const s=el("div","sk");s.style.width=w+"%";c.appendChild(s)});out.appendChild(c)}
 
 const api=async(n,b)=>{const r=await fetch("/.netlify/functions/"+n,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("Request failed ("+r.status+")"));return d};
@@ -187,7 +204,7 @@ go.onclick=async()=>{
   go.disabled=true;st.textContent="";
   try{
     if(useUrl){loading("Reading the page…");const x=await api("extract",{url:pageUrl});t=x.text;txt.value=t;$("wc").textContent=words(t)+" words";if(words(t)<100)throw new Error("Could not read enough text from that page. Switch to Paste text and add it manually.")}
-    loading("Reviewing your content…");
+    loading("Reviewing your content…");ctx={text:t,kw};
     const [a,u]=await Promise.allSettled([api("analyze",{text:t,keyword:kw}),api("uniqueness",{text:t,keyword:kw,selfUrl:useUrl?pageUrl:""})]);
     if(a.status!=="fulfilled")throw a.reason;
     const res=a.value;res.categories=res.categories||{};let src=[];
