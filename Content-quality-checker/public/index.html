@@ -113,7 +113,7 @@ const CATS=[
 ["originality","Originality","Fresh angle and own insight, not generic or templated.",14,"bulb"],
 ["readiness","Readiness","Structure, headings, intro, conclusion and flow.",12,"check"],
 ["grammar","Grammar","Spelling, grammar, punctuation and awkward phrasing.",12,"pen"],
-["uniqueness","Uniqueness","How separate the text is from content already online.",16,"copy"],
+["uniqueness","Uniqueness","How much new information and angle you add compared with related pages online.",16,"copy"],
 ["eeat","E-E-A-T signals","Experience, expertise, authority and citations.",12,"shield"],
 ["trust","Trust","Accurate claims, sources and a balanced tone.",10,"lock"],
 ["info","Valuable information","Specific facts, data, examples and depth over filler.",10,"bars"]];
@@ -169,12 +169,12 @@ function render(res,sources,note){
     const sc=el("div","score",x.score==null?"n/a":x.score);if(x.score!=null)sc.appendChild(el("small"," /100"));ch.appendChild(sc);card.appendChild(ch);
     const bar=el("div","bar"),i=el("i");i.style.width=(x.score||0)+"%";bar.appendChild(i);card.appendChild(bar);
     if(x.summary)card.appendChild(el("p","sum",x.summary));
-    if(x.k==="uniqueness"&&sources&&sources.length){const p=el("div","src","Closest matches found online: ");sources.slice(0,5).forEach(s=>{if(/^https?:\/\//.test(s.url)){const a=el("a",null,s.title||s.url);a.href=s.url;a.target="_blank";a.rel="noopener";p.appendChild(a);p.appendChild(document.createTextNode("  "))}});card.appendChild(p)}
+    if(x.k==="uniqueness"&&sources&&sources.length){const p=el("div","src","Related pages covering similar ground: ");sources.slice(0,5).forEach(s=>{if(/^https?:\/\//.test(s.url)){const a=el("a",null,s.title||s.url);a.href=s.url;a.target="_blank";a.rel="noopener";p.appendChild(a);p.appendChild(document.createTextNode("  "))}});card.appendChild(p)}
     const iss=x.issues||[];
     if(!iss.length&&x.score!=null)card.appendChild(el("div","ok","No issues found."));
     iss.forEach(s=>{const d=el("div","issue");d.appendChild(el("div","p",s.problem));if(s.excerpt)d.appendChild(el("q",null,"“"+s.excerpt+"”"));const f=el("div","fix");f.appendChild(el("b",null,"Fix"));f.appendChild(el("span",null,s.fix||""));d.appendChild(f);card.appendChild(d)});
     out.appendChild(card)});
-  out.appendChild(el("p","note","Scores are an AI-assisted estimate"));
+  out.appendChild(el("p","note","Scores are an AI-assisted estimate. Uniqueness compares your content's information and angle with related pages found through web search. It is not a copy-paste or plagiarism scan."));
 }
 
 function loading(msg){out.textContent="";const c=el("div","card");c.appendChild(el("h2",null,msg));c.appendChild(el("p","note","This usually takes 10 to 30 seconds."));[100,92,78,60].forEach(w=>{const s=el("div","sk");s.style.width=w+"%";c.appendChild(s)});out.appendChild(c)}
@@ -188,7 +188,7 @@ go.onclick=async()=>{
   try{
     if(useUrl){loading("Reading the page…");const x=await api("extract",{url:pageUrl});t=x.text;txt.value=t;$("wc").textContent=words(t)+" words";if(words(t)<100)throw new Error("Could not read enough text from that page. Switch to Paste text and add it manually.")}
     loading("Reviewing your content…");
-    const [a,u]=await Promise.allSettled([api("analyze",{text:t,keyword:kw}),api("uniqueness",{text:t,selfUrl:useUrl?pageUrl:""})]);
+    const [a,u]=await Promise.allSettled([api("analyze",{text:t,keyword:kw}),api("uniqueness",{text:t,keyword:kw,selfUrl:useUrl?pageUrl:""})]);
     if(a.status!=="fulfilled")throw a.reason;
     const res=a.value;res.categories=res.categories||{};let src=[];
     if(u.status==="fulfilled"&&typeof u.value.score==="number"){res.categories.uniqueness={score:u.value.score,summary:u.value.summary,issues:u.value.issues||[]};src=u.value.sources||[]}
